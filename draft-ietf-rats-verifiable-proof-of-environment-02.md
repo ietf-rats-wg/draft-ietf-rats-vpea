@@ -919,3 +919,4 @@ draft-ietf-rats-verifiable-proof-of-environment-00 was draft-lkspa-rats-verifiab
 # Acknowledgments
 
 The authors thank Mark Novak for his review of this document and for the discussions on roots of trust and on the separation of concerns for location claims that shaped revision -01. The authors thank Mikhail Sergeev for his review of the observation-time and device binding of location evidence, and of the scope of the MNO signature in the ZKP mode.
+
