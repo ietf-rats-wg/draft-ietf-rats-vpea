@@ -83,6 +83,14 @@ This document defines the **Verifiable Proof of Environment Attestation Profile 
 
 For the WHERE dimension, V-PEA supports Transparent Zero-Knowledge Proofs (ZKPs), enabling an Attester to prove geographic compliance without disclosing precise coordinates. A positive V-PEA Attestation Result enables a Relying Party to issue hardware-rooted credentials or authorize operations — combining verified execution environment (WHAT) with verified physical placement (WHERE) — before releasing sensitive assets or granting access. Integration with workload identity systems is described in the WIMSE Integration appendix.
 
+V-PEA's platform-integrity and geographic-residency assurance applies
+across workload types. An informative AI inference example shows how
+application-defined numerical execution conditions and configurations
+evaluated against response-time requirements can be associated with the
+appraised platform through complementary evidence and controls. Model
+measurement definitions, evaluation criteria and application enforcement
+remain external to this profile.
+
 {mainmatter}
 
 # Introduction
@@ -98,6 +106,40 @@ This document defines the Verifiable Proof of Environment Attestation Profile (V
 2. **WHERE:** that platform is physically resident within an approved geographic boundary, as reported by one or more location sources whose Claims are bound to the platform, optionally without revealing precise coordinates (privacy-preserving residency via ZKP).
 
 WHAT and WHERE together provide the cryptographic basis for a Relying Party to issue credentials or authorize operations. The Workload Identity Agent is the foundation for the identities of the workloads on its platform: every workload identity it vouches for rests on this proof. For integration with specific workload identity systems, see the WIMSE Integration appendix.
+
+The intended use of workload outputs determines which additional
+execution-environment conditions need assurance. V-PEA provides a common
+basis for appraising platform integrity and geographic residency across
+workload types. AI inference is one illustrative workload: an application
+may need confidence that a guardrail uses evaluated numerical execution
+conditions, returns a complete verdict within an application-defined
+deadline, and processes sensitive data within an approved zone. These
+requirements motivate composition with other evidence and controls;
+they do not require a separate AI attestation architecture.
+
+Application requirements identify the relevant artifacts, numerical and
+runtime settings, security capabilities and operating conditions. A bill
+of materials (BOM) and linked manifests can describe the concrete
+configuration. Several evaluated configurations can qualify; the same
+physical device or one hardware version is not generally required.
+Numerical precision, kernels, batching and hardware can affect inference
+outputs [@Yuan2025] [@TML2025], while response time also depends on
+scheduling, load and the hardware/software environment
+[@NVIDIATritonBatcher] [@NVIDIATensorRTPerformance]. Configuration
+attestation alone establishes neither guardrail detection performance
+nor a response-time guarantee.
+
+The host-rooted binding already used for geolocation is the starting
+point for this composition. V-PEA binds collected location Claims to
+platform integrity Evidence and a fresh challenge; source trust,
+observation age and subject-to-platform association remain appraisal
+requirements. Complementary mechanisms associate workload, runtime,
+accelerator and serving-key evidence with that platform. The example
+in (#ai-inference-use-case) and (#ai-inference-applicability) identifies
+those relationships without expanding V-PEA's Target Environment or
+Evidence format. Model-measurement derivation, evaluation policy and
+application enforcement remain external. (#ai-related-work) describes
+reuse of existing mechanisms and the scope of related proposals.
 
 ## Scope and Layered Attestation {#scope}
 
@@ -258,6 +300,29 @@ Enterprises may also need trustworthy location signals for user-facing access de
 ## Compliance and Risk Reduction
 
 V-PEA provides audit-ready Evidence to support data residency and sovereignty controls, and it can also reduce non-compliance risk from misconfiguration or spoofable signals. Even when not mandated, "in-zone" proofs help address: configuration drift, edge relocation/proxying, contractual residency requirements, and location-privacy minimization (proving "inside the zone" without storing coordinates).
+
+## AI Inference as an Illustrative Workload {#ai-inference-use-case}
+
+An enterprise may use an inference workload to screen content or proposed
+payment-related actions while processing sensitive data within an
+approved geographic boundary. Its application requirements identify
+relevant numerical execution conditions and, where applicable, a
+response deadline and the operating conditions under which candidate
+configurations were evaluated. Multiple hardware/runtime configurations
+can satisfy those requirements.
+
+V-PEA supplies platform-integrity and residency appraisal as one input
+to the deployment decision. Complementary evidence and enforcement
+associate the actual workload, loaded artifacts, configuration and
+execution components with that appraised platform. Attestation of the
+Workload Identity Agent alone does not establish those properties or
+that a particular inference request completes on time.
+
+The informative appendix (#ai-inference-applicability) illustrates
+numerical configuration changes, latency-sensitive screening and
+regional failover. It reuses the common attestation framework without
+defining model hashes, a model-admission protocol, an evaluation policy
+or an application deadline-enforcement mechanism.
 
 # Verifiable Proof of Environment Attestation Profile (V-PEA)
 
@@ -530,6 +595,128 @@ Vijay Masilamani
 Independent  
 Email: saanvijay20@gmail.com
 
+<reference anchor="Yuan2025" target="https://arxiv.org/abs/2506.09501v2">
+    <front>
+      <title>Understanding and Mitigating Numerical Sources of Nondeterminism in LLM Inference</title>
+      <author initials="J." surname="Yuan" fullname="Jiayi Yuan" />
+      <author initials="H." surname="Li" fullname="Hao Li" />
+      <author initials="X." surname="Ding" fullname="Xinheng Ding" />
+      <author initials="W." surname="Xie" fullname="Wenya Xie" />
+      <author initials="Y.-J." surname="Li" fullname="Yu-Jhe Li" />
+      <author initials="W." surname="Zhao" fullname="Wentian Zhao" />
+      <author initials="K." surname="Wan" fullname="Kun Wan" />
+      <author initials="J." surname="Shi" fullname="Jing Shi" />
+      <author initials="X." surname="Hu" fullname="Xia Hu" />
+      <author initials="Z." surname="Liu" fullname="Zirui Liu" />
+      <date year="2025" month="October" day="24" />
+    </front>
+    <seriesInfo name="arXiv" value="2506.09501v2" />
+  </reference>
+
+<reference anchor="TML2025" target="https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/">
+    <front>
+      <title>Defeating Nondeterminism in LLM Inference</title>
+      <author initials="H." surname="He" fullname="Horace He">
+        <organization>Thinking Machines Lab</organization>
+      </author>
+      <date year="2025" month="September" day="10" />
+    </front>
+  </reference>
+
+<reference anchor="vLLMBatchInvariance" target="https://docs.vllm.ai/en/latest/features/batch_invariance/">
+    <front>
+      <title>Batch Invariance</title>
+      <author>
+        <organization>vLLM Project</organization>
+      </author>
+    </front>
+    <annotation>Documentation retrieved 12 December 2026. Implementation support and limitations are version-dependent.</annotation>
+  </reference>
+
+<reference anchor="AttestableAudits2025" target="https://arxiv.org/abs/2506.23706v1">
+    <front>
+      <title>Attestable Audits: Verifiable AI Safety Benchmarks Using Trusted Execution Environments</title>
+      <author initials="C." surname="Schnabl" fullname="Christoph Schnabl" />
+      <author initials="D." surname="Hugenroth" fullname="Daniel Hugenroth" />
+      <author initials="B." surname="Marino" fullname="Bill Marino" />
+      <author initials="A. R." surname="Beresford" fullname="Alastair R. Beresford" />
+      <date year="2025" month="June" day="30" />
+    </front>
+    <seriesInfo name="arXiv" value="2506.23706v1" />
+  </reference>
+
+<reference anchor="Modelwrap2026" target="https://tinfoil.sh/blog/2026-02-03-proving-model-identity">
+    <front>
+      <title>How Tinfoil Proves Exactly What Model Is Running</title>
+      <author>
+        <organization>Tinfoil</organization>
+      </author>
+      <date year="2026" month="February" day="3" />
+    </front>
+  </reference>
+
+<reference anchor="CycloneDX17" target="https://cyclonedx.org/docs/1.7/json/">
+    <front>
+      <title>CycloneDX v1.7 JSON Reference</title>
+      <author>
+        <organization>OWASP CycloneDX</organization>
+      </author>
+      <date year="2025" month="October" />
+    </front>
+    <seriesInfo name="CycloneDX" value="1.7" />
+  </reference>
+
+<reference anchor="SPDXAI301" target="https://spdx.github.io/spdx-spec/v3.0.1/model/AI/AI/">
+    <front>
+      <title>SPDX Specification 3.0.1: AI Profile</title>
+      <author>
+        <organization>SPDX</organization>
+      </author>
+    </front>
+    <seriesInfo name="SPDX" value="3.0.1" />
+  </reference>
+
+<reference anchor="CycloneDXOBOM" target="https://cyclonedx.org/capabilities/obom/">
+    <front>
+      <title>Operations Bill of Materials (OBOM)</title>
+      <author>
+        <organization>OWASP CycloneDX</organization>
+      </author>
+    </front>
+    <annotation>Documentation retrieved 12 December 2026.</annotation>
+  </reference>
+
+<reference anchor="RATSCharter" target="https://datatracker.ietf.org/doc/charter-ietf-rats/02/">
+    <front>
+      <title>Remote ATtestation ProcedureS Working Group Charter</title>
+      <author>
+        <organization>IETF</organization>
+      </author>
+    </front>
+    <seriesInfo name="RATS Charter" value="02" />
+    <annotation>Approved charter version 02, retrieved 12 December 2026.</annotation>
+  </reference>
+
+<reference anchor="NVIDIATritonBatcher" target="https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/user_guide/batcher.html">
+    <front>
+      <title>Triton Inference Server: Batchers</title>
+      <author>
+        <organization>NVIDIA</organization>
+      </author>
+    </front>
+    <annotation>Documentation retrieved 12 December 2026. Configuration support and behavior depend on the deployed version.</annotation>
+  </reference>
+
+<reference anchor="NVIDIATensorRTPerformance" target="https://docs.nvidia.com/deeplearning/tensorrt/latest/performance/benchmarking.html">
+    <front>
+      <title>TensorRT: Performance Benchmarking</title>
+      <author>
+        <organization>NVIDIA</organization>
+      </author>
+    </front>
+    <annotation>Documentation retrieved 12 December 2026; see Hardware/Software Environment for Performance Measurements. The latest-documentation URL can change.</annotation>
+  </reference>
+
 # Operational Guidance
 
 ## Gating Decisions on Attestation Results
@@ -745,6 +932,301 @@ When the WIMSE Relying Party acts as a CA (for example, SPIRE Server issuing X.5
 India -- Reserve Bank of India (RBI): Payment System Data Localization (2018): From RBI Circular RBI/2017-18/153 (April 6, 2018): "All system providers shall ensure that the entire data relating to payment systems operated by them are stored in a system only in India. This data should include the full end-to-end transaction details / information collected / carried / processed as part of the message / payment instruction."
 
 South Korea's Data Localization Regulations -- Geospatial Information Management Act (Spatial Data Act): Article 16, Paragraph 1: Prohibits the export of state-led survey data.
+
+# Workload Environment Requirements: AI Inference Example (Informative) {#ai-inference-applicability}
+
+V-PEA's platform-integrity and residency appraisal is independent of
+workload type. This appendix develops (#ai-inference-use-case) as an
+example of composing it with externally defined measurements,
+application requirements and enforcement. It adds no Evidence fields,
+AI attestation profile, model-admission protocol or evaluation method.
+A deployment without a residency requirement may use other RATS
+profiles; this example does not make WHERE optional in V-PEA.
+
+## Common Assurance and Workload-Specific Requirements {#ai-workload-comparison}
+
+V-PEA's platform-integrity and residency appraisal is common across
+the following workload examples. Applicable Reference Values, permitted
+zones and freshness policies depend on application requirements. The
+table illustrates complementary assurance inputs and application
+controls, not separate V-PEA protocols or mandatory workload profiles.
+Only conditions required by the application need to be constrained.
+
+| Workload example | Examples of complementary assurance inputs | Application responsibilities outside V-PEA |
+|:----------------|:------------------------------------------|:-----------------------------------|
+| Conventional application/service | Approved application image, dependencies and configuration; verified association with the appraised platform and serving endpoint | Application authorization, business rules and functional correctness |
+| AI agent/orchestration workload | Approved orchestration code and configuration; relevant model, tool and connector endpoints; assurance covering remote execution dependencies where required | Delegated authority, task scope, tool permissions, action approval and data-flow controls |
+| Model-serving inference workload | Actual loaded model representation and adapters; runtime, numerical settings, accelerators and protected execution paths | Model evaluation, detection performance, output handling, operational performance and deadline enforcement |
+
+These illustrative labels overlap. An AI agent can perform inference
+locally or invoke a separate model-serving workload. A model artifact
+is data; the model-serving workload is the runtime executing it.
+Numerical and response-time conditions can also matter to non-AI
+workloads.
+
+The Workload Identity Agent in (#scope) is infrastructure distinct from
+the AI agent in this comparison. Its attestation does not automatically
+establish the integrity or configuration of these application workloads,
+their loaded models or their tools. The association requirements in
+(#ai-host-rooted-binding) still apply. An agent's appraised platform does
+not confer residency assurance on remote model or tool services; each
+component within the application's residency scope needs appropriate
+coverage and verified association.
+
+## Application-Defined Environment Requirements {#ai-deployment-profile}
+
+The application determines which conditions require assurance and which
+configuration variations are acceptable. The following mapping is
+illustrative, not a new profile format or risk taxonomy.
+
+| Application requirement | Relevant execution conditions | Complementary control or evidence |
+|:------------------------|:------------------------------|:----------------------------------|
+| Evaluated numerical execution | Model representation, numerical formats, accumulation, kernels and batching | Trustworthy measurements and enforcement of evaluated settings |
+| Timely screening verdict | Hardware/runtime configuration, input limits, scheduling and resource allocation under specified load | Performance evaluation, operational monitoring and deadline handling |
+| Confidential processing | Isolation, security modes, protected transfers, logging and egress | Appropriate platform/workload evidence and data-path controls |
+| Residency-restricted processing | Permitted zones, observation age and relevant execution components | V-PEA appraisal and verified association with the workload |
+
+Requirements can constrain hardware capabilities, classes or revisions
+when justified by security, compatibility or performance evaluation.
+They need not require the same physical device, or one product version,
+when several evaluated configurations qualify. A GPU's support for a
+numerical format does not establish which format its runtime uses.
+
+### External Configuration and Measurement Definitions {#ai-bom-configuration}
+
+A BOM, including an AI BOM where appropriate, and linked configuration
+manifests can describe the concrete candidate deployment. Depending on
+the application, relevant information includes model artifacts and
+adapters, preprocessing and thresholds, runtime and kernel versions,
+quantization and accumulation formats, batching and parallelism,
+accelerators, firmware, isolation, and scheduling/resource settings.
+CycloneDX 1.7 [@CycloneDX17] and the SPDX 3.0.1 AI profile [@SPDXAI301]
+provide artifact and related metadata; CycloneDX Operations BOM
+[@CycloneDXOBOM] describes runtime environments and configurations.
+Additional settings can be supplied by linked, versioned manifests.
+This example defines no new BOM format or field-level mapping.
+
+An existing application approval process can reference the exact BOM,
+manifest and artifact digests accepted for the intended use. A missing
+required setting does not establish compliance. A signature authenticates
+an inventory or approval; covering its digest in a quote does not prove
+that its described configuration is loaded or enforced. Complementary
+measurements and a protected loading/enforcement path establish actual
+use by the serving instance. Approval authority and evaluation criteria
+are supplied by application policy, independently of platform endorsements.
+
+Model-measurement definitions are external to V-PEA. The applicable
+method identifies the bytes or components measured, their representation,
+and any transformations, for example source weights versus a compiled
+or quantized representation, shards and adapters. A digest without
+those semantics can be ambiguous. V-PEA does not define tensor
+canonicalization, checkpoint aggregation or a model-integrity algorithm.
+This boundary does not exclude generic measurement representation or
+binding from RATS: [@RFC10013] already represents measured components
+with identity, measured value and digest-algorithm information.
+
+## Illustrative Deployment Scenarios {#ai-deployment-scenarios}
+
+These scenarios motivate requirements, not reported experiments on a
+particular guardrail or payment system. They distinguish numerical
+repeatability, application detection performance and response time.
+
+### Numerical Execution Conditions {#ai-guardrail-migration}
+
+Numerical execution conditions are the arithmetic formats and runtime
+choices that affect computed scores and outputs. Finite precision and
+calculation order can produce different values for the same model and
+input. Changing GPU type or count and evaluation batch size can change
+LLM outputs [@Yuan2025]. Batch-dependent kernels can also change outputs
+as serving load changes on otherwise unchanged hardware [@TML2025].
+
+For a guardrail, such differences can matter near a decision threshold;
+they do not establish that every change degrades detection performance.
+The application evaluates its applicable inputs and false-negative and
+false-positive criteria. Its accepted conditions can cover multiple
+hardware/runtime combinations, supported batch ranges, or a validated
+batch-invariant implementation. vLLM documents one such implementation
+mode, with version-dependent support and limitations
+[@vLLMBatchInvariance]. Incident replay may require these runtime
+conditions as well as the recorded model and inputs.
+
+The relevant requirement is the numerical configuration actually used,
+including intermediate computations where material, not a device's
+advertised precision or a generic rule of "equal or higher precision".
+Exact output reproducibility, bounded numerical variation and acceptable
+application performance are different acceptance criteria supplied
+externally to V-PEA.
+
+### Latency-Sensitive Screening {#ai-latency-sensitive-screening}
+
+An enterprise may require a model-based guardrail to return a complete
+screening verdict before a payment-related action can proceed. The
+deadline and timeout response are application choices; this example
+asserts no industry-wide payment deadline. Independent transaction limits
+and authorization controls remain application responsibilities.
+
+The deployment can accept hardware/runtime configurations evaluated
+against that deadline under specified input limits, concurrency,
+scheduling, batching and resource allocation. Hardware identity alone
+does not establish end-to-end response time. Triton's batcher documents
+queueing, batching delay and timeout controls [@NVIDIATritonBatcher].
+TensorRT documents performance variation due to clocks, power/thermal
+conditions and the hardware/software environment
+[@NVIDIATensorRTPerformance]. A matching accelerator model can therefore
+be relevant to qualification without being sufficient to guarantee a
+timely verdict.
+
+Attestation can support confidence in relevant measured or enforced
+settings where the complementary mechanism covers them. Performance
+evaluation and runtime monitoring address operational behavior;
+scheduling, admission and resource controls support the required service.
+A percentile latency target is not a worst-case timing guarantee. A
+release controller checks completion against its own deadline and holds
+the action or uses an independently approved fallback if screening is
+unavailable or late. A positive attestation cannot override a missed
+deadline. This appendix defines neither a timing-proof mechanism nor
+the application control protocol.
+
+### Residency-Constrained Failover {#ai-regional-failover}
+
+A workload handling sensitive data fails over to another region or
+hardware/runtime configuration. The destination qualifies only when
+both its execution conditions and the platform-bound residency appraisal
+meet the application's requirements. An approved configuration outside
+the permitted zone fails the residency condition; an in-zone host with
+an unapproved configuration fails the execution condition.
+
+The residency scope identifies the data, processing and storage covered
+by applicable law, contract or organizational policy. Remote inference
+workers and accelerators require their own location coverage where in
+scope; they do not inherit the coordinating host's location. Retrieval
+stores, logs, telemetry, caches, outputs, backups and external services
+also need appropriate coverage. Host location alone establishes neither
+complete data residency nor other sovereignty properties such as
+jurisdiction over an operator or third-party access.
+
+## Association with the Appraised Platform {#ai-host-rooted-binding}
+
+The scope in (#scope) still applies: V-PEA's Target Environment is the
+Workload Identity Agent. Its measurement does not measure every workload,
+loaded model, accelerator or operation. The following are requirements
+for complementary mechanisms, not guarantees added to V-PEA:
+
+1. A trustworthy measurement path associates the workload's loader,
+   runtime, configuration and execution instance with the appraised
+   platform. The selected attestation mechanism authenticates the
+   measurement source and its signing key. A quote over an untrusted
+   application's supplied digest alone does not establish actual use.
+2. A protected loading/enforcement path covers relevant artifacts,
+   transformations and dynamic settings. Relevant accelerators retain
+   their own evidence provenance and have verified associations with
+   the instance and protected data path. A CPU/platform quote does not
+   automatically cover GPU state, remote execution or its residency.
+3. The serving credential or channel key is associated with that
+   instance through the protected enforcement path. Host-TPM key
+   possession alone does not identify the workload using it. Request
+   and result association requires complementary operation binding;
+   a channel credential alone does not prove which component executed
+   a request.
+4. Freshness and continued applicability are assessed for each input,
+   including platform/runtime Evidence, location observations and
+   application approval. A fresh nonce does not make an old observation
+   recent. Relevant changes require the deployment's reappraisal or
+   suspension controls, including treatment of existing sessions.
+
+Valid integrity/residency Evidence for host A cannot authorize an
+unrelated workload instance on host B. A shared nonce, configuration
+hash or instance string does not establish that the records concern the
+same execution instance. Layered/composite Evidence or separate
+Attestation Results can be used when their subject relationships are
+verified under the selected mechanisms. Sources need not share a host
+attestation key, and every request need not trigger a new TPM quote.
+Other roots of trust can provide the binding described in (#scope).
+
+## Illustrative Appraisal and Use {#ai-guardrail-flow}
+
+An enterprise consumes a provider-hosted screening service. Its security
+team operates the Verifier, and its application's release controller is
+the Relying Party. The Relying Party Owner configures trust in the
+Verifier, accepted attestation roots, measurement sources and appraisal
+policy. The provider's Workload Identity Agent assembles V-PEA Evidence
+protected by the host TPM quote; supplementary workload Evidence comes
+from the protected measurement/loading mechanism selected above. That
+mechanism and its platform association are deployment assumptions, not
+specified implementations supplied by this appendix.
+
+1. The application owner supplies environment requirements, approved
+   configurations and their external measurement definitions through
+   its existing process.
+2. In the RATS background-check model [@RFC9334], the controller conveys
+   candidate Evidence to the Verifier and receives authenticated
+   Results. The Verifier appraises integrity, residency and the
+   complementary workload evidence, reporting subject relationships,
+   coverage, limits and freshness. Specialized Verifiers can be used
+   if their Results establish the required relationships.
+3. The controller combines those Results with application approval. Its
+   authorization makes the particular serving instance eligible for
+   screening; it does not approve every transaction or certify model
+   safety. Dispatch uses the instance-bound endpoint and protected path.
+4. The application associates the returned verdict with the outstanding
+   content/action and context, checks freshness and any deadline, and
+   applies its release or fallback policy. Runtime changes or stale
+   evidence trigger the established reappraisal/suspension procedure.
+
+Candidate negative checks include combining unrelated host-A residency
+and host-B runtime evidence; an authenticated BOM missing a required
+setting; use of an unapproved numerical mode on a capable GPU; remote
+execution lacking required residency coverage; a missed deadline despite
+valid attestation; and a changed runtime still using an earlier serving
+authorization. These are expected outcomes to test in a future
+implementation, not executed conformance tests or a new admission protocol.
+
+## Reuse and Relationship to Related Work {#ai-related-work}
+
+RATS already supplies a processor- and Claim-neutral architecture,
+including confidential machine-learning model protection [@RFC9334].
+Host-rooted binding and model-related attestation are not unique to
+this example. The RATS charter includes Evidence, Attestation Results,
+Endorsements and Reference Values, while excluding formats/protocols
+for appraisal policies [@RATSCharter]. This appendix consumes external
+application requirements without standardizing their policy format.
+
+| Reusable work | Contribution to this composition |
+|:--------------|:---------------------------------|
+| EAT [@RFC9711] and measured components [@RFC10013] | Protected Claims, profiles and component measurements |
+| CoRIM [@I-D.ietf-rats-corim] | Reference Values, Endorsements and environment/key relationships |
+| EAT Attestation Results [@I-D.ietf-rats-ear] and Geographic Results [@I-D.ietf-rats-geographic-results] | Appraisal context, component structure and geographic conclusions |
+| External BOMs/manifests (see (#ai-bom-configuration)) | Concrete configuration descriptions to match to trustworthy runtime evidence |
+
+CoRIM, EAT Attestation Results and Geographic Results are RATS Working
+Group drafts, not published RFCs. Their reuse still requires selecting
+applicable profiles, authorities and measurement semantics. An encoding
+of a measurement or relationship does not itself establish its truth.
+
+The AI Model Admission draft [@I-D.elekula-rats-ai-model-admission]
+combines model-package manifests, admission authorization statements
+and associated attestation and status exchanges within a dedicated AI
+model-admission profile, reusing RATS mechanisms. The separate Admission
+Profile series [@I-D.elekula-rats-ai-model-admission-profile], AI
+Inference Binding [@I-D.elekula-rats-ai-inference-binding] and Attested
+Inference Receipts [@I-D.tsyrulnikov-rats-attested-inference-receipt]
+also address aspects of model/runtime or operation binding. These are
+individual Internet-Drafts and work in progress. Their hardware-backed
+binding coverage is relevant; V-PEA does not select their protocols or
+define an AI admission framework. Attestable Audits
+[@AttestableAudits2025] and Modelwrap [@Modelwrap2026] provide prior work
+on attested evaluation and protected model identity, respectively.
+
+This contribution applies the common platform-integrity/residency
+profile across workload types, with inference as an example. Model
+measurement definitions and application requirements remain external.
+Additional workload-specific claims, formats or exchanges warrant an
+identified interoperability need beyond existing mechanisms. The same
+criterion applies here: this appendix identifies composition requirements
+without specifying a complete AI binding protocol. External measurement
+semantics, protected loading/accelerator association and request/result
+binding need explicit specifications or deployment agreements, and
+independent implementations to demonstrate the resulting assurance.
 
 # Document History
 
