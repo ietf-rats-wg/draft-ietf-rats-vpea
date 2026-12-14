@@ -943,6 +943,36 @@ AI attestation profile, model-admission protocol or evaluation method.
 A deployment without a residency requirement may use other RATS
 profiles; this example does not make WHERE optional in V-PEA.
 
+## Common Assurance and Workload-Specific Requirements {#ai-workload-comparison}
+
+V-PEA's platform-integrity and residency appraisal is common across
+the following workload examples. Applicable Reference Values, permitted
+zones and freshness policies depend on application requirements. The
+table illustrates complementary assurance inputs and application
+controls, not separate V-PEA protocols or mandatory workload profiles.
+Only conditions required by the application need to be constrained.
+
+| Workload example | Examples of complementary assurance inputs | Application responsibilities outside V-PEA |
+|:----------------|:------------------------------------------|:-----------------------------------|
+| Conventional application/service | Approved application image, dependencies and configuration; verified association with the appraised platform and serving endpoint | Application authorization, business rules and functional correctness |
+| AI agent/orchestration workload | Approved orchestration code and configuration; relevant model, tool and connector endpoints; assurance covering remote execution dependencies where required | Delegated authority, task scope, tool permissions, action approval and data-flow controls |
+| Model-serving inference workload | Actual loaded model representation and adapters; runtime, numerical settings, accelerators and protected execution paths | Model evaluation, detection performance, output handling, operational performance and deadline enforcement |
+
+These illustrative labels overlap. An AI agent can perform inference
+locally or invoke a separate model-serving workload. A model artifact
+is data; the model-serving workload is the runtime executing it.
+Numerical and response-time conditions can also matter to non-AI
+workloads.
+
+The Workload Identity Agent in (#scope) is infrastructure distinct from
+the AI agent in this comparison. Its attestation does not automatically
+establish the integrity or configuration of these application workloads,
+their loaded models or their tools. The association requirements in
+(#ai-host-rooted-binding) still apply. An agent's appraised platform does
+not confer residency assurance on remote model or tool services; each
+component within the application's residency scope needs appropriate
+coverage and verified association.
+
 ## Application-Defined Environment Requirements {#ai-deployment-profile}
 
 The application determines which conditions require assurance and which
