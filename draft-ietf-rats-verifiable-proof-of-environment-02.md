@@ -107,6 +107,19 @@ This document defines the Verifiable Proof of Environment Attestation Profile (V
 
 WHAT and WHERE together provide the cryptographic basis for a Relying Party to issue credentials or authorize operations. The Workload Identity Agent is the foundation for the identities of the workloads on its platform: every workload identity it vouches for rests on this proof. For integration with specific workload identity systems, see the WIMSE Integration appendix.
 
+V-PEA provides a common platform-integrity and geographic-residency
+assurance foundation that can be composed with workload-specific
+attestation profiles. A workload credential can carry, or be verifiably
+associated with, the resulting Attestation Results. Each consuming
+service's policy determines the assurance and authorization required for
+the requested resource and operation. Credential and enforcement
+mechanisms preserve the necessary subject associations, scope and
+freshness. This permits restricted provisioning access while additional
+workload assurance remains pending, provided all conditions required for
+that access are satisfied. Identity issuance alone does not grant blanket
+authorization. (#workload-artifact-provisioning) illustrates this
+composition.
+
 The intended use of workload outputs determines which additional
 execution-environment conditions need assurance. V-PEA provides a common
 basis for appraising platform integrity and geographic residency across
@@ -157,7 +170,7 @@ Within the platform, V-PEA profiles a two-layer Attester, following the layered 
 | Layer | RFC 9334 Role | V-PEA Entity | Responsibility |
 | :--- | :--- | :--- | :--- |
 | **Layer A** (immutable root) | Attesting Environment | TPM | Establishes WHAT (hardware provenance): manufacturer-endorsed TPM identity (EK cert). Signs a quote over platform state (PCRs), the agent binary digest, and the collected location Claims, binding WHAT and WHERE. |
-| **Layer B** (measured agent) | Target Environment + Evidence assembler | Workload Identity Agent | Subject of WHAT verification: its binary digest (`target-environment-image-digest`) is measured by the TPM. Collects Claims from the TPM and the location sources, constructs the `lah-bundle`, and conveys Evidence to the Verifier. |
+| **Layer B** (measured agent) | Target Environment + Evidence assembler | Workload Identity Agent | Subject of WHAT verification: its binary digest (`target-environment-image-digest`) is measured through a trusted collection mechanism and bound into TPM-attested Evidence. Collects Claims from the TPM and the location sources, constructs the `lah-bundle`, and conveys Evidence to the Verifier. |
 | Outside the platform layers | Claim source, or Attester within a composite Attester | Location sources (for example, GNSS receiver, MNO) | Produce location Claims or Evidence; not part of the platform's Attesting Environment. MNO location statements (`mno-location`), when present, are integrated as a signed Claim source for WHERE. |
 
 The binding of individual workloads to the local Workload Identity Agent — and the credential issuance that follows a positive Attestation Result — are out of scope for this profile. Those concerns are addressed by complementary work such as [@I-D.mw-wimse-transitive-attestation] and the WIMSE Architecture [@I-D.ietf-wimse-arch]. See the WIMSE Integration appendix for a mapping.
@@ -717,6 +730,27 @@ Email: saanvijay20@gmail.com
     <annotation>Documentation retrieved 12 December 2026; see Hardware/Software Environment for Performance Measurements. The latest-documentation URL can change.</annotation>
   </reference>
 
+<reference anchor="SPIREConcepts" target="https://spiffe.io/docs/latest/spire-about/spire-concepts/">
+    <front>
+      <title>SPIRE Concepts</title>
+      <author><organization>SPIFFE Project</organization></author>
+    </front>
+    <annotation>Documentation retrieved 14 December 2026. Workload attestation depends on the configured plugins and trusted local information sources.</annotation>
+  </reference>
+
+<reference anchor="I-D.novak-rats-tacra" target="https://datatracker.ietf.org/doc/html/draft-novak-rats-tacra-03">
+    <front>
+      <title>Trustworthy Acquisition of Credentials via Remote Attestation</title>
+      <author initials="M." surname="Novak" fullname="Mark Novak" />
+      <author initials="M." surname="Richardson" fullname="Michael Richardson" />
+      <author initials="H." surname="Birkholz" fullname="Henk Birkholz" />
+      <author initials="S." surname="Nikolaichuk" fullname="Serhii Nikolaichuk" />
+      <date year="2026" month="November" day="2" />
+    </front>
+    <seriesInfo name="Internet-Draft" value="draft-novak-rats-tacra-03" />
+    <refcontent>Work in Progress</refcontent>
+  </reference>
+
 # Operational Guidance
 
 ## Gating Decisions on Attestation Results
@@ -874,25 +908,36 @@ The following recipes define how `geolocation-id-hash` is constructed from diffe
 
 `geolocation-id-hash` binds a sensor identifier reported by the platform to the TPM Attestation Key. It is not attestation of the sensor itself: it does not show that the sensor is genuine or physically attached to the platform. Where a location sensor can produce its own Evidence, Verifiers SHOULD prefer that Evidence (see (#scope)).
 
-# Implementation Status
+# Implementation Status {#implementation-status}
 
 [Note to RFC Editor: This section may be removed before publication as per [@RFC7942].]
 
-A reference implementation of the V-PEA profile is publicly available:
+An open-source proof of concept of the environment-attestation and
+workload-identity integration is publicly available:
 
 - **Repository**: <https://github.com/lfedgeai/AegisSovereignAI>
 - **Path**: `hybrid-cloud-poc/`
 - **License**: Apache 2.0
+- **Reviewed revision**: [091712727f026c1d571c9b98f4adc7cbb9829613](https://github.com/lfedgeai/AegisSovereignAI/tree/091712727f026c1d571c9b98f4adc7cbb9829613) (source inspection, 14 December 2026)
 
 The implementation demonstrates the **in-band host attestation** deployment pattern ((#deployment-patterns-informative)) using:
 
-- **TPM 2.0** hardware root of trust (AK-based quotes, PCR 15 TOCTOU protection)
+- **TPM 2.0** hardware root of trust (AK-based quotes and PCR 15 binding of collected Claims)
 - **SPIRE** (Relying Party) with a custom `unifiedidentity` plugin that consumes V-PEA Attestation Results and embeds them as an X.509 extension (OID `1.3.6.1.4.1.65284.1.1`)
-- **Keylime** (Verifier) with IMA measurement of the Target Environment binary (`target-environment-image-digest`)
+- **Keylime** integration for TPM quote verification and collection of a Target Environment binary digest; trustworthy measurement collection and Reference Value appraisal remain deployment requirements
 - **Plonky2** STARK prover for `privacy-technique = "zkp"` geofence proofs
 - **Geolocation sensor cascade**: Mobile/CAMARA, GNSS/GPS, and config-file fallback with IMEI/IMSI binding for `geolocation-id-hash`. The config-file fallback supplies a self-declared location for testing; under (#location-trust-levels) it does not by itself support a positive Attestation Result.
 
-The implementation includes automated end-to-end tests (`./run-demo.sh`) that exercise the full attestation flow from TPM quote construction through ZKP proof generation and Attestation Result consumption.
+The repository provides `./run-demo.sh` for its attestation and
+credential flow. This implementation description reports source
+inspection, not a new execution or a conformance result for this revision.
+The reviewed [CredentialComposer](https://github.com/lfedgeai/AegisSovereignAI/blob/091712727f026c1d571c9b98f4adc7cbb9829613/spire-fork/pkg/server/plugin/credentialcomposer/unifiedidentity/plugin.go#L213-L238)
+contains a fallback to the latest verified bundle for a single-node
+proof of concept. General composition requires associating the bundle
+with the authenticated originating node, applying appropriate freshness
+and rejecting a decision that lacks required assurance. The artifact
+provisioning example below is a deployment pattern; this description
+does not report implemented model, skills or configuration loaders.
 
 The implementation uses the field name `tpm-quote-seal` from earlier revisions of this document; this revision renames the field to `tpm-quote`.
 
@@ -911,6 +956,73 @@ The WIMSE Architecture [@I-D.ietf-wimse-arch] defines a credential issuance and 
 | Relying Party | SPIRE Server (Credential Issuer / CA) | Consumes the Attestation Result; issues or renews X.509-SVIDs only when the result satisfies its Appraisal Policy for Attestation Results. |
 | (out of V-PEA scope) | Workload | Receives its credential (for example, SVID) from the SPIRE Agent via transitive attestation [@I-D.mw-wimse-transitive-attestation]. |
 | (out of V-PEA scope) | Downstream service consumer (mTLS peer) | Consumes the issued credential; trusts the CA signature as proxy for verified integrity and residency. |
+
+## Illustrative Artifact Provisioning {#workload-artifact-provisioning}
+
+This example composes existing mechanisms without changing V-PEA's
+Evidence format or Target Environment. The credential issuer trusts a
+configured Verifier and its appraisal policy. The artifact service
+trusts the credential issuer and the assurance associations it consumes.
+
+Extensibility is provided through complementary profiles and mechanisms
+that identify the asserted properties and subjects, authenticate their
+measurement and appraisal sources, and specify instance/credential
+associations, scope and freshness handling. The consuming service's
+policy selects the required assurance; the requesting workload cannot
+reduce those requirements. This example defines no new extension
+registry, authorization protocol or policy language.
+
+1. The Verifier appraises platform integrity, Workload Identity Agent
+   integrity and residency. The SPIRE Server conditions Agent credential
+   issuance or renewal on an acceptable, associated Attestation Result.
+2. The SPIRE Agent identifies the local application through configured
+   workload attestors and Server-managed registration policy
+   [@SPIREConcepts]. Where supported, a digest selector identifies an
+   approved application image. Its assurance depends on the attestor and
+   underlying operating-system or container-runtime information source.
+3. The application obtains a workload SVID and authenticates to an
+   artifact service. That service authorizes release using application
+   policy and associated environment assurance, through trusted issuance
+   policy or explicitly associated Attestation Results.
+4. An inference server retrieves model artifacts, an AI agent retrieves
+   a skills bundle, or a conventional service retrieves configuration.
+   The approved loading mechanism validates the artifacts against
+   accepted digests or signed manifests before use.
+
+The release decision associates the workload credential, approved
+executable identity and appraised platform with the same instance,
+with freshness appropriate to the decision. A SPIFFE ID or a common
+nonce alone does not establish these associations. Refusing renewal
+does not invalidate an already issued credential or existing session;
+the deployment defines expiry, current-state checks and termination
+where required.
+
+Authorized release establishes provisioning. Evidence about actual
+loading or a particular operation requires the corresponding loading,
+enforcement and operation-association mechanisms. Those mechanisms can
+include complementary workload-specific RATS profiles; they remain
+external to this V-PEA profile. (#ai-host-rooted-binding) describes the
+association requirements, including accelerator coverage.
+
+### Per-Operation Assurance and Restricted Access {#workload-operation-policy}
+
+Assume that identity, approved application-image and required V-PEA
+integrity/residency checks have passed, while complementary model/runtime
+assurance remains pending. The following policies are illustrative;
+they are selected by each consuming service, not imposed on all
+production services by this profile.
+
+| Requested operation | Service policy requires | Decision in this example |
+|:--------------------|:------------------------|:-------------------------|
+| Retrieve an approved model, skills bundle or configuration | Acceptable identity and environment assurance; approved application image; permission for the specified artifact | Allow only the authorized provisioning operation |
+| Read production customer data | Acceptable identity and environment assurance; applicable model/runtime assurance; data-access permission | Deny while required model/runtime assurance is pending |
+| Invoke a production peer service | Required identity, environment and workload assurance; permission for this caller, target and operation | Deny while required workload assurance is pending |
+
+Only complementary workload assurance is pending here. Both WHAT and
+WHERE still satisfy the V-PEA appraisal policy. An absent, unsupported,
+stale or pending input does not satisfy a required assurance condition.
+The service or its gateway enforces its authorization decision; a
+credential's validity is not blanket permission to use other resources.
 
 ## Workload Binding Fields
 
@@ -955,7 +1067,7 @@ Only conditions required by the application need to be constrained.
 | Workload example | Examples of complementary assurance inputs | Application responsibilities outside V-PEA |
 |:----------------|:------------------------------------------|:-----------------------------------|
 | Conventional application/service | Approved application image, dependencies and configuration; verified association with the appraised platform and serving endpoint | Application authorization, business rules and functional correctness |
-| AI agent/orchestration workload | Approved orchestration code and configuration; relevant model, tool and connector endpoints; assurance covering remote execution dependencies where required | Delegated authority, task scope, tool permissions, action approval and data-flow controls |
+| AI agent/orchestration workload | Approved orchestration code, configuration and skills bundles with their referenced resources; relevant model, tool and connector endpoints; assurance covering remote execution dependencies where required | Delegated authority, task scope, tool permissions, action approval and data-flow controls |
 | Model-serving inference workload | Actual loaded model representation and adapters; runtime, numerical settings, accelerators and protected execution paths | Model evaluation, detection performance, output handling, operational performance and deadline enforcement |
 
 These illustrative labels overlap. An AI agent can perform inference
@@ -1196,12 +1308,14 @@ application requirements without standardizing their policy format.
 | EAT [@RFC9711] and measured components [@RFC10013] | Protected Claims, profiles and component measurements |
 | CoRIM [@I-D.ietf-rats-corim] | Reference Values, Endorsements and environment/key relationships |
 | EAT Attestation Results [@I-D.ietf-rats-ear] and Geographic Results [@I-D.ietf-rats-geographic-results] | Appraisal context, component structure and geographic conclusions |
+| TACRA [@I-D.novak-rats-tacra] | Attestation-conditioned credential acquisition, including SPIFFE/SPIRE integration |
 | External BOMs/manifests (see (#ai-bom-configuration)) | Concrete configuration descriptions to match to trustworthy runtime evidence |
 
 CoRIM, EAT Attestation Results and Geographic Results are RATS Working
 Group drafts, not published RFCs. Their reuse still requires selecting
-applicable profiles, authorities and measurement semantics. An encoding
-of a measurement or relationship does not itself establish its truth.
+applicable profiles, authorities and measurement semantics. TACRA is
+an individual Internet-Draft and work in progress. An encoding of a
+measurement or relationship does not itself establish its truth.
 
 The AI Model Admission draft [@I-D.elekula-rats-ai-model-admission]
 combines model-package manifests, admission authorization statements
@@ -1212,14 +1326,22 @@ Inference Binding [@I-D.elekula-rats-ai-inference-binding] and Attested
 Inference Receipts [@I-D.tsyrulnikov-rats-attested-inference-receipt]
 also address aspects of model/runtime or operation binding. These are
 individual Internet-Drafts and work in progress. Their hardware-backed
-binding coverage is relevant; V-PEA does not select their protocols or
-define an AI admission framework. Attestable Audits
+binding coverage is relevant to workload-specific RATS assurance.
+Complementary mechanisms can establish authenticated relationships among
+application artifacts, runtime instances and execution components.
+Composition with V-PEA requires verified subject associations, appropriate
+measurement coverage and compatible freshness. These proposals need not
+use V-PEA, and V-PEA does not require their protocols. Attestable Audits
 [@AttestableAudits2025] and Modelwrap [@Modelwrap2026] provide prior work
 on attested evaluation and protected model identity, respectively.
 
 This contribution applies the common platform-integrity/residency
 profile across workload types, with inference as an example. Model
-measurement definitions and application requirements remain external.
+measurement definitions and application requirements remain external to
+V-PEA. This scope boundary does not exclude workload-specific attestation
+from RATS: authenticated component identity, configuration and operational
+state can be relevant to its architecture and charter. Application
+approval criteria and business authorization are supplied externally.
 Additional workload-specific claims, formats or exchanges warrant an
 identified interoperability need beyond existing mechanisms. The same
 criterion applies here: this appendix identifies composition requirements
