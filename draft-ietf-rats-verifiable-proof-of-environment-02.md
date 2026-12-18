@@ -8,7 +8,7 @@ consensus = true
 area = "Security"
 workgroup = "RATS"
 keyword = ["environment attestation", "geofencing", "residency", "attestation", "TPM", "GNSS", "RATS", "workload identity"]
-date = 2026-12-07
+date = 2026-12-12
 
 [seriesInfo]
 name = "Internet-Draft"
@@ -177,11 +177,11 @@ The binding of individual workloads to the local Workload Identity Agent — and
 
 ## Relationship to Related Work
 
-[@I-D.richardson-rats-geographic-results] defines how a Verifier encodes geographic location conclusions — jurisdiction-level results such as country, subdivision, and city — as EAT Attestation Result Claims for consumption by a Relying Party. That draft addresses the **output encoding** side of the attestation pipeline.
+[@I-D.ietf-rats-geographic-results] defines how a Verifier encodes geographic location conclusions — jurisdiction-level results such as country, subdivision, and city — as EAT Attestation Result Claims for consumption by a Relying Party. That draft addresses the **output encoding** side of the attestation pipeline.
 
-V-PEA addresses the complementary **input side**: the Evidence profile the Attester produces, the hardware-binding mechanism (TPM quote) that makes location evidence verifiable, and the verification procedure the Verifier applies to produce an Attestation Result. V-PEA Evidence is what a Verifier appraises to yield the kind of geographic result claims that [@I-D.richardson-rats-geographic-results] encodes.
+V-PEA addresses the complementary **input side**: the Evidence profile the Attester produces, the hardware-binding mechanism (TPM quote) that makes location evidence verifiable, and the verification procedure the Verifier applies to produce an Attestation Result. V-PEA Evidence is what a Verifier appraises to yield the kind of geographic result claims that [@I-D.ietf-rats-geographic-results] encodes.
 
-The two documents are intended to compose: a Verifier that appraises a V-PEA `lah-bundle` could express its conclusion as an Attestation Result using the geographic Claims defined in [@I-D.richardson-rats-geographic-results]. V-PEA is self-contained; use of that encoding is OPTIONAL and is one possible way a Verifier may express its conclusions — consumers MAY enforce geofence policy directly from the Attestation Result, use the V-PEA X.509 extension (OID `1.3.6.1.4.1.65284.1.1`) as the trust signal, or adopt any other result encoding their deployment requires.
+The two documents are intended to compose: a Verifier that appraises a V-PEA `lah-bundle` could express its conclusion as an Attestation Result using the geographic Claims defined in [@I-D.ietf-rats-geographic-results]. V-PEA is self-contained; use of that encoding is OPTIONAL and is one possible way a Verifier may express its conclusions — consumers MAY enforce geofence policy directly from the Attestation Result, use the V-PEA X.509 extension (OID `1.3.6.1.4.1.65284.1.1`) as the trust signal, or adopt any other result encoding their deployment requires.
 
 One gap in the combined stack is not addressed by either document: the mapping from a raw location fix or geofence proof to a named legal jurisdiction (for example, from "inside polygon P" to "in jurisdiction X"). This mapping raises its own trust questions — who maintains the polygon-to-jurisdiction database, under what authority, and how that mapping is kept current — and is deferred to future work.
 
@@ -201,7 +201,7 @@ The "Sovereign Certificates" initiative (sovcert.org) proposes latency-bounded l
 
 Location attestation involves three separable concerns:
 
-1. **Expressing and carrying** location Claims and results in standard formats, for example the EAT location Claim ([@RFC9711], Section 4.2.10), geographic Attestation Results [@I-D.richardson-rats-geographic-results], and the RATS Conceptual Message Wrapper (CMW) [@RFC9999].
+1. **Expressing and carrying** location Claims and results in standard formats, for example the EAT location Claim ([@RFC9711], Section 4.2.10), geographic Attestation Results [@I-D.ietf-rats-geographic-results], and the RATS Conceptual Message Wrapper (CMW) [@RFC9999].
 2. **Collecting** location Claims: from devices attached to a platform, which follows the composite Attester model ([@!RFC9334], Section 3.3) in the same way as any other component (see, for example, [@I-D.sun-rats-composite-eat]); and from external inputs, such as GNSS signals, MNO location statements, or timing to a known point [@I-D.ramki-ptp-hardware-rooted-attestation], or through Endorsements.
 3. **Processing** location Claims under privacy and regulatory policy, including mapping a location to a legal jurisdiction.
 
@@ -355,7 +355,7 @@ V-PEA instantiates the RATS Architecture [@!RFC9334] with the following role ass
 | Verifier Owner | Security administrator | Configures the Appraisal Policy for Evidence: freshness windows, required trust levels, approved PCR sets, and geofence policy. |
 | Relying Party Owner | Policy administrator | Configures the Appraisal Policy for Attestation Results: which Verifiers are trusted, minimum result freshness, and required Claims in the Attestation Result. |
 
-Note: The Mobile Network Operator (MNO), when present, provides a signed location statement (`mno-location`) that the Attester integrates into its Evidence as a signed Claim source. This is attester-collected Evidence — not a RATS Endorsement — because the MNO asserts network-observed location, not the Attester's identity or characteristics. The same model applies to other external signed location sources (such as SovCert anchors or quantum-derived proofs), which MAY similarly be integrated as signed Claim sources within the `lah-bundle`. Location information can also reach a Verifier as an Endorsement, for example a signed installation record or a provider region statement (see [@I-D.richardson-rats-geographic-results], Appendix A); a Verifier MAY consider such Endorsements alongside V-PEA Evidence when it appraises location.
+Note: The Mobile Network Operator (MNO), when present, provides a signed location statement (`mno-location`) that the Attester integrates into its Evidence as a signed Claim source. This is attester-collected Evidence — not a RATS Endorsement — because the MNO asserts network-observed location, not the Attester's identity or characteristics. The same model applies to other external signed location sources (such as SovCert anchors or quantum-derived proofs), which MAY similarly be integrated as signed Claim sources within the `lah-bundle`. Location information can also reach a Verifier as an Endorsement, for example a signed installation record or a provider region statement (see [@I-D.ietf-rats-geographic-results], Appendices A and B); a Verifier MAY consider such Endorsements alongside V-PEA Evidence when it appraises location.
 
 ## Evidence Flow
 
@@ -406,13 +406,14 @@ When present, the `lah-bundle` fields are serialized using JSON Canonicalization
 |:------|:-----|:--------:|:------------|
 | `tpm-ak` | string (PEM) | Yes | TPM Attestation Key public key (PEM-encoded, `-----BEGIN PUBLIC KEY-----` format). Hardware identity anchor. Only the TPM that holds this key can produce `tpm-quote`; this identifies the platform that produced the quote, not the location sensor (see (#sensor-data-provenance)). |
 | `geolocation-id-hash` | string (Base64URL) | Yes | SHA-256 over `tpm-ak-bytes` concatenated with any sensor-specific identifiers (see Sensor Type Input Recipes appendix for per-sensor constructions). Binds the sensor identifier reported by the platform to the TPM identity anchor. Sensor integrity is assumed to be established via an out-of-band channel (for example, hardware inventory or supply chain attestation). |
-| `geolocation-proof-hash` | string (Base64URL) | Yes | SHA-256 commitment over `geolocation-payload`. Required in both privacy modes. When `privacy-technique=zkp`: `SHA-256(zkp-proof-bytes)`. When `privacy-technique=none`: `SHA-256(JCS({lat, lon, accuracy}))`. |
+| `geolocation-proof-hash` | string (Base64URL) | Yes | SHA-256 digest of the location evidence. Required in both privacy modes. When `privacy-technique=zkp`: `SHA-256(zkp-proof-bytes)`, the digest of the proof bytes fetched from `zkp-proof-uri`. When `privacy-technique=none`: `SHA-256(JCS({lat, lon, accuracy}))`. |
 | `privacy-technique` | string enum | Yes | `"none"` = raw lat/lon/accuracy in payload. `"zkp"` = zero-knowledge proof URI in payload. Controls location privacy only; device identity privacy is always protected via `geolocation-id-hash`. |
-| `geolocation-payload` | object | Yes | Inner location data. Structure depends on `privacy-technique` (see Payload Variants below). Committed to by `geolocation-proof-hash` and optionally signed by `mno-location.mno-sig`. |
+| `geolocation-payload` | object | Yes | Inner location data. Structure depends on `privacy-technique` (see Payload Variants below). Included in the `tpm-quote` qualifying data; in the "zkp" mode, the quote therefore covers the proof URI and format as well as the proof bytes. |
 | `nonce` | string (Base64URL) | Yes | Freshness nonce (N_fusion) issued by the Relying Party for each attestation interval, per [@!RFC9334], Section 10.2. Implementations may use chained nonce constructions for additional audit guarantees (see Nonce Chain and Merkle Audit Log appendix). |
-| `timestamp` | integer (int64) | Yes | Unix epoch seconds. Set by the Attester (LAH) at bundle construction time. |
-| `tpm-quote` | string (Base64URL) | Yes | `TPM2_Quote` produced by the AK in `tpm-ak`. Qualifying data = `SHA-256(JCS({tpm-ak, geolocation-id-hash, geolocation-proof-hash, privacy-technique, nonce, timestamp, target-environment-image-digest}))`. Binds WHAT (hardware identity: `tpm-ak`; platform state: PCRs; software integrity: `target-environment-image-digest`) and WHERE (`geolocation-id-hash`, `geolocation-proof-hash`) into a single TPM-signed statement. Neither dimension can be forged or transplanted without invalidating the quote signature. |
+| `timestamp` | integer (int64) | Yes | Unix epoch seconds. Set by the Attester (LAH) at bundle construction time. It is not the time at which a location source made its observation (see (#freshness)). |
+| `tpm-quote` | string (Base64URL) | Yes | `TPM2_Quote` produced by the AK in `tpm-ak`. Qualifying data = `SHA-256(JCS({tpm-ak, geolocation-id-hash, geolocation-proof-hash, geolocation-payload, privacy-technique, nonce, timestamp, target-environment-image-digest, mno-location-hash}))`, where `mno-location-hash` is included only when `mno-location` is present. Binds WHAT (hardware identity: `tpm-ak`; platform state: PCRs; software integrity: `target-environment-image-digest`) and WHERE (`geolocation-id-hash`, `geolocation-proof-hash`, `geolocation-payload` and, when present, `mno-location-hash`) into a single TPM-signed statement. Neither dimension can be forged or transplanted without invalidating the quote signature. |
 | `target-environment-image-digest` | string (hex SHA-256) | Yes | SHA-256 digest of the Target Environment (Workload Identity Agent) binary, measured at attestation time. This digest is computed over the measured binary image bytes or artifact bytes that the TPM records. Compared by the Verifier against Reference Values to detect agent binary compromise. |
+| `mno-location-hash` | string (Base64URL) | No | `SHA-256(JCS(mno-location))`: the digest of the signed MNO statement that the Verifier appraises, including `mno-key-cert`, `mno-statement` and `mno-sig`. REQUIRED when `mno-location` is present. Binds that statement into the `tpm-quote`. |
 
 ### geolocation-payload Variants
 
@@ -431,24 +432,38 @@ When present, the `lah-bundle` fields are serialized using JSON Canonicalization
 | Field | Type | Required | Description |
 |:------|:-----|:--------:|:------------|
 | `zkp-proof-uri` | string (URI) | Yes | URI to fetch full ZKP proof bytes from the proof depository. Verifier fetches bytes, computes `SHA-256(bytes)`, checks against `geolocation-proof-hash`. |
-| `zkp-format` | string enum | Yes | ZKP proof system. Currently: `"plonky2"`. |
+| `zkp-format` | string enum | Yes | ZKP proof system. Currently: `"plonky2"`. The Verifier accepts only proof systems and circuits that its Appraisal Policy for Evidence approves (see (#zkp-security)). |
 
 `geolocation-proof-hash = Base64URL(SHA-256(zkp-proof-bytes))`
 
 ### MNO Location Evidence (Signed Claim Source) {#mno-location}
 
-The `mno-location` element carries a signed location statement from a Mobile Network Operator (MNO). In RATS terms, this is attester-collected Evidence — a signed Claim source — rather than a RATS Endorsement: the MNO asserts network-observed device location within carrier visibility but does not vouch for the Attester's identity or platform characteristics. This element is OPTIONAL at the top level; when present, its fields are REQUIRED.
+The `mno-location` element carries a signed location statement from a Mobile Network Operator (MNO). In RATS terms, this is attester-collected Evidence — a signed Claim source — rather than a RATS Endorsement: the MNO asserts network-observed device location within carrier visibility but does not vouch for the Attester's identity or platform characteristics. This element is OPTIONAL at the top level; when present, its fields are REQUIRED, and the `lah-bundle` carries `mno-location-hash`, which binds the element into the `tpm-quote`.
 
 | Field | Type | Required | Description |
 |:------|:-----|:--------:|:------------|
-| `mno-key-cert` | string (Base64URL DER) | Yes | MNO signing certificate. Verifiers SHOULD validate this certificate chains to a known MNO root before accepting the location statement. |
-| `mno-sig` | string (Base64URL) | Yes | ECDSA/EdDSA signature over `JCS(geolocation-payload)` only. The MNO attests location within carrier visibility — does not sign host fields (`tpm-ak`, `nonce`, `tpm-quote`). |
+| `mno-key-cert` | string (Base64URL DER) | Yes | MNO signing certificate. Verifiers MUST validate that this certificate chains to a known MNO root before accepting the location statement. |
+| `mno-statement` | object | Yes | The statement that the MNO signs (see the table below). |
+| `mno-sig` | string (Base64URL) | Yes | ECDSA/EdDSA signature by the key in `mno-key-cert` over `JCS(mno-statement)`. The MNO does not sign host fields (`tpm-ak`, `tpm-quote`); the `tpm-quote` covers the signed statement through `mno-location-hash`. |
+
+The `mno-statement` object contains:
+
+| Field | Type | Required | Description |
+|:------|:-----|:--------:|:------------|
+| `profile` | string | Yes | Identifies the encoding of the statement and how a Verifier matches it to the Target Environment. This document defines `"v-pea-mno-1"`: the statement described in this table, appraised as described in (#mno-appraisal). |
+| `subject-ref` | string | Yes | Reference to the device that the MNO located, as the MNO identifies it: its subscription and, where the MNO knows it, its equipment (for example, the IMSI and the IMEI). When authenticated operator information covers both, the Verifier can check for a SIM moved to equipment other than that in the trusted association record (see (#mno-appraisal)). A subscription-only reference does not by itself exclude SIM or eSIM displacement. It is scoped to the deployment so that it does not disclose these network identifiers; for example, a keyed digest over them, agreed between the MNO and the Verifier Owner. |
+| `observed-at` | integer (int64) | Yes | Unix epoch seconds at which the MNO obtained the location. When the MNO answers from an earlier location, this is the time of that earlier observation, not the time of signing. |
+| `challenge` | string (Base64URL) | Yes | The `nonce` of the exchange, which the Attester passes to the MNO when it requests the statement. It shows that the MNO produced the statement for this exchange, not when it made its observation (see `observed-at`). |
+| `location` | object | One of | `lat`, `lon` and `accuracy`, as in the "none" payload. |
+| `location-commitment` | string (Base64URL) | One of | A binding and hiding commitment to the MNO's observation, for use with `privacy-technique = "zkp"` (see (#zkp-security)). |
+
+A statement carries exactly one of `location` and `location-commitment`. In the "none" mode, when `geolocation-payload` reports the MNO's observation, its `lat`, `lon` and `accuracy` MUST equal those in `mno-statement.location`.
 
 ## Attestation Result {#attestation-result}
 
 Upon successful appraisal of the `lah-bundle`, the Verifier produces an Attestation Result ([@!RFC9334], Section 8.4). This profile does not mandate a specific encoding for the Attestation Result. Implementations MAY express results using:
 
-- EAT Attestation Result Claims, including geographic Claims per [@I-D.richardson-rats-geographic-results];
+- EAT Attestation Result Claims, including geographic Claims per [@I-D.ietf-rats-geographic-results];
 - an X.509 extension (OID `1.3.6.1.4.1.65284.1.1`) embedded in a credential issued by a Relying Party acting as CA; or
 - any other result encoding that satisfies the Relying Party's Appraisal Policy for Attestation Results.
 
@@ -459,10 +474,12 @@ The Attestation Result MUST convey at minimum:
 | Platform integrity | Whether the TPM quote was valid and PCR values matched Reference Values. |
 | Agent integrity | Whether `target-environment-image-digest` matched a known-good Reference Value. |
 | Residency | Whether the geolocation proof (raw or ZKP) satisfied the configured geofence policy. |
-| Freshness | The attestation interval (nonce and timestamp) for which the result is valid. |
+| Freshness | The attestation interval (nonce and timestamp) for which the result is valid and, when known, the observation times of the location evidence that the result rests on. |
 | Trust level | The location trust level achieved (see (#location-trust-levels)). |
 
 When the Attestation Result is embedded in an X.509 extension and marked CRITICAL, any downstream consumer that does not understand the extension MUST reject the credential, enforcing fail-closed behavior.
+
+When the Verifier expresses its conclusion with the Claims of [@I-D.ietf-rats-geographic-results], it sets `observed-from` and `observed-until` to the earliest and latest observation times of the location evidence that its conclusion rests on, taken from authenticated statements, for example the `observed-at` of an MNO statement. For a single observation, both carry its time. The bundle `timestamp`, the time of the Attestation Result, and any maximum age in a policy or in a request to a location source are not observation times. If any observation that the conclusion rests on has no authenticated observation time, the Verifier omits both fields. Omitting these fields does not waive the MNO appraisal requirements in (#mno-appraisal): an MNO statement without the required authenticated `observed-at` cannot support an MNO-backed residency conclusion. A zone membership conclusion carries the `zone-id` and `boundary-digest` of the trusted policy definition used in appraisal. In geometry-input mode, that digest identifies the policy definition from which the Verifier derived the expected geometry; it does not identify which equivalent encoding the prover used (see (#zkp-security)).
 
 ## TPM Quote Verification Procedure {#tpm-quote-verification}
 
@@ -473,7 +490,7 @@ The Verifier MUST perform the following steps to validate the `tpm-quote`:
 3. Parse `TPMS_ATTEST` structure
 4. Assert `TPMS_ATTEST.magic == TPM_GENERATED_VALUE`
 5. Assert `TPMS_ATTEST.type == TPM_ST_ATTEST_QUOTE`
-6. Compute `expected_qd = SHA-256(JCS({tpm-ak, geolocation-id-hash, geolocation-proof-hash, privacy-technique, nonce, timestamp, target-environment-image-digest}))`
+6. Compute `expected_qd = SHA-256(JCS({tpm-ak, geolocation-id-hash, geolocation-proof-hash, geolocation-payload, privacy-technique, nonce, timestamp, target-environment-image-digest, mno-location-hash}))`, including `mno-location-hash` only when `mno-location` is present
 7. Assert `TPMS_ATTEST.extraData == expected_qd` (`extraData` carries the qualifying data supplied to `TPM2_Quote`)
 8. Verify signature over `TPMS_ATTEST` bytes using `tpm-ak` public key (RSASSA-PKCS1-v1_5 or ECDSA)
 9. Assert that `TPMS_ATTEST.attested.quote.pcrDigest` matches the digest of PCR values that the Appraisal Policy for Evidence accepts (for example, values that match Reference Values, or values obtained by replaying an event log whose entries the Verifier appraises)
@@ -482,7 +499,27 @@ If any step fails, the Verifier MUST reject the Evidence and MUST NOT produce a 
 
 Step 4 ensures that the structure was generated by the TPM: a restricted Attestation Key can sign other data, but not data that begins with `TPM_GENERATED_VALUE`.
 
-## Freshness and Replay Prevention
+## MNO Location Statement Appraisal {#mno-appraisal}
+
+Before attributing an MNO observation to the Target Environment for a stated time, the Verifier MUST:
+
+1. verify that `mno-statement.profile` identifies a supported profile, validate `mno-key-cert` to a known MNO root, and verify `mno-sig` over `JCS(mno-statement)`;
+2. verify that `mno-location-hash` in the `lah-bundle` equals `SHA-256(JCS(mno-location))`, so that the `tpm-quote` covers the statement being appraised;
+3. verify that `observed-at` satisfies its Appraisal Policy for Evidence (see (#freshness));
+4. establish that, at `observed-at`, the device identified by `subject-ref` was associated with the platform that holds the quoted Attestation Key; and
+5. verify that `challenge` equals the `nonce` in the `lah-bundle`.
+
+A signature produced in response to a challenge can cover a cached observation, so a statement that passes step 5 can still fail step 3.
+
+The association in step 4 MUST come from a source that the Verifier trusts other than the Attester, for example an enrollment record, or an Endorsement from an authoritative inventory, that ties the MNO's reference for the device to the Attestation Key for a stated period. `geolocation-id-hash`, a shared nonce, or a hash of the two cannot establish the association by themselves, because the Attester supplies them. A subscription-only reference does not by itself establish which equipment held the SIM or eSIM at `observed-at`. If the reference and trusted association evidence are insufficient to identify the located device and associate it with the quoted platform at that time, the Verifier MUST NOT credit the observation as MNO-backed residency of that platform. Equipment identifiers and an operator signature do not by themselves establish physical attachment to the quoted platform. For step 4, the trusted association MUST provide a basis, at the observation time, for applying the located device's position to the quoted platform at the spatial resolution required by the Appraisal Policy for Evidence. Administrative assignment alone is insufficient. The deployment establishes and maintains the trusted association; this profile specifies its required appraisal outcome without defining an enrollment or attachment protocol. When a Location Anchor Host locates another host (see Location Anchor Hosts appendix), the deployment also needs a basis for the link between the two hosts.
+
+If any of these steps fails, or a field that it needs is missing, the Verifier MUST NOT attribute the MNO observation to the Target Environment or count it toward MNO-backed residency or a location trust level. This includes an unsupported statement profile, a missing authenticated `observed-at`, or an association record that is not valid at the observation time. An authenticated MNO observation can still be useful for its actual subject and time, for example in an audit record.
+
+A Verifier MAY instead query the MNO directly for an online decision, for example through the CAMARA Location Verification API [@CAMARA-LV]. It then establishes the association in step 4 for the device that the MNO resolves, and checks the reported time of the location (`lastLocationTime` in CAMARA) against its policy. A later reader of the Attestation Result relies on the Verifier for what the MNO reported. A reader that needs to verify the MNO's own statement needs a signed statement, delivered directly or through the Attester.
+
+Other signed location sources, such as a GNSS receiver that signs its own fixes, need the same properties before a Verifier can attribute their observations to the Target Environment: an authenticated observation time, a reference to the source device, the challenge, and an association between that device and the platform that does not rest on the Attester. This document defines a statement only for MNOs. A common statement for all signed location sources, expressed as EAT Claims, is planned for a future revision (see (#separation-of-concerns)).
+
+## Freshness and Replay Prevention {#freshness}
 
 To prevent mix-and-match and replay attacks, Verifiers MUST enforce the following:
 
@@ -490,13 +527,21 @@ To prevent mix-and-match and replay attacks, Verifiers MUST enforce the followin
 - The `nonce` field in the `lah-bundle` MUST be a freshness value issued by the Relying Party for each attestation interval, per the nonce-based freshness model in [@!RFC9334], Section 10.2.
 - Verifiers MUST reject Evidence where the `timestamp` falls outside the configured freshness window.
 
+The `nonce` and `timestamp` show that the `lah-bundle` answers the current challenge and when it was built. They do not show when a location source made its observation. The Appraisal Policy for Evidence states which of the following it requires:
+
+- Fresh exchange: the location statement or proof was produced for this exchange. An MNO statement shows this through its `challenge`, and a zero-knowledge proof through the `nonce` in its public inputs (see (#zkp-security)).
+- Observation within policy: the observation time (for example, `observed-at` in an MNO statement) is within the maximum age that the policy allows.
+- New observation: the observation time is later than the time at which the challenge was issued.
+
+A statement can be fresh for the exchange while it reports an older observation. Comparing an observation time with the Verifier's clock relies on synchronized clocks ([@!RFC9334], Section 10.1), so the maximum age needs to allow for clock skew.
+
 Where policy requires it, the Verifier can additionally require that the Target Environment measurement (`target-environment-image-digest`) matches an approved Reference Value, reducing the risk that a modified or unauthorized agent produces accepted Evidence.
 
 # Security Considerations
 
 V-PEA provides hardware-rooted assurance of both WHAT (approved, untampered execution environment) and WHERE (approved physical residency), enabling a Relying Party to issue credentials or authorize operations only when both dimensions pass appraisal. The security of issued credentials is only as strong as the weakest of these two dimensions. Implementers must address the following threats:
 
-- **Replay and mix-and-match**: Use nonces and evidence stapling so that old location evidence cannot be combined with a fresh platform quote (or vice versa).
+- **Replay and mix-and-match**: Use nonces and evidence stapling so that old location evidence cannot be combined with a fresh platform quote (or vice versa). A nonce shows that the bundle answers the current challenge, not when a location source made its observation or which device it observed; for MNO statements, Verifiers check those as described in (#mno-appraisal).
 - **Location spoofing**: GNSS and mobile network signals must be treated as adversarial inputs; per-source threats and mitigations are detailed in the subsections below.
 - **Relay and displacement**: When proximity mechanisms are introduced in future profiles, implementers should be aware that they are vulnerable to relay attacks and anchor displacement. Mitigations (such as tight RTT-based acceptance windows and anchor health attestation) are deferred to those future profiles.
 - **Management controller compromise**: OOB paths reduce dependence on the host OS but introduce dependence on the management controller and its network. Protect this component with secure boot, authenticated updates, strong access controls, network segmentation, and audit logging.
@@ -545,7 +590,7 @@ Mobile network location evidence is subject to distinct threats:
 - **SS7/Diameter abuse**: Attackers with access to legacy carrier signaling can issue location queries that yield false or manipulated carrier-side location data.
 - **MNO root key compromise**: The `mno-location` element is only as trustworthy as the MNO signing root. Verifiers MUST validate the `mno-key-cert` certificate chain to a known MNO root and SHOULD treat a root compromise as requiring immediate policy revocation.
 
-The CAMARA API model — where location is derived from carrier network infrastructure rather than device-reported cell identifiers — is more resistant to IMSI catcher attacks and is the RECOMMENDED approach when MNO corroboration is used.
+The CAMARA API model — where location is derived from carrier network infrastructure rather than device-reported cell identifiers — is more resistant to IMSI catcher attacks and is the RECOMMENDED approach when MNO corroboration is used. CAMARA Location Verification [@CAMARA-LV] reports whether the network locates the device within a requested circle, and the time of that location (`lastLocationTime`); it does not define a signed response. An MNO observation supports a residency conclusion only if it passes the checks in (#mno-appraisal): all five steps for a signed statement, or the association and time checks for a direct query.
 
 Notwithstanding these mitigations, MNO-derived location is ultimately under the control of the carrier infrastructure. A compromised or coerced MNO can produce false location statements. Verifiers SHOULD treat MNO location statements as corroborating evidence rather than sole proof of residency, and Appraisal Policies SHOULD require independent corroboration (for example, GNSS + MNO) for high-assurance geofence policies.
 
@@ -560,11 +605,13 @@ The quality indicator defined in Corroborated Location (see (#key-terms)) SHOULD
 | High | Authenticated GNSS (OSNMA or GAIA), or Medium GNSS + MNO corroboration |
 | Highest | Authenticated GNSS + independent network-side MNO corroboration (CAMARA) + anomaly detection |
 
+MNO corroboration counts toward a trust level only when the MNO observation passes the checks in (#mno-appraisal): all five steps for a signed statement, or the association and time checks for a direct query.
+
 A location that is only configured or self-declared (for example, read from a configuration file), with no independent location source, is below Low and MUST NOT by itself yield a positive Attestation Result for a geofence policy.
 
 The security value of multi-source corroboration derives from **channel independence**: GNSS and MNO evidence travel over different physical and logical channels. Requiring consistent evidence from both simultaneously raises the bar for spoofing. Verifiers SHOULD require a minimum trust level commensurate with the sensitivity of the enforced geofence policy, and SHOULD apply conservative policy (downgrade or reject the Attestation Result) when evidence quality degrades.
 
-## Zero-Knowledge Proof Security
+## Zero-Knowledge Proof Security {#zkp-security}
 
 V-PEA's `privacy-technique = "zkp"` mode uses Plonky2 proofs (a STARK-based proof system using FRI commitments). The following properties and threats apply:
 
@@ -576,17 +623,49 @@ V-PEA's `privacy-technique = "zkp"` mode uses Plonky2 proofs (a STARK-based proo
 
 - **URI availability.** When `privacy-technique = "zkp"`, the Verifier MUST reject Evidence if the `zkp-proof-uri` cannot be resolved or the fetched proof bytes do not match `geolocation-proof-hash`.
 
-- **Proof freshness.** A valid ZKP proves location at proof-generation time. The nonce and timestamp freshness requirements that apply to `tpm-quote` apply equally to ZKP proofs: Verifiers MUST reject proofs whose `timestamp` falls outside the configured freshness window.
+- **Proof freshness.** A valid ZKP shows that a committed observation satisfies the zone predicate. The time at which the proof was generated does not show when the device was at that location: the observation time comes from the authenticated statement of the location source that formed or verified the commitment (see (#mno-appraisal)). The `nonce` in the proof's public inputs shows that the proof was produced for this exchange, and the requirements of (#freshness) apply to the `lah-bundle` that carries it.
 
-- **Prover integrity.** A compromised prover can produce false proofs even for a correctly specified circuit. This threat is mitigated by V-PEA's TPM binding: the `tpm-quote` covers `geolocation-proof-hash`, so a false proof can only be embedded in a bundle that also passes TPM quote verification for an approved platform. The ZKP privacy guarantee is only meaningful in conjunction with verified platform integrity.
+- **Prover and input integrity.** A compromised prover can attempt to prove membership for attacker-chosen inputs. Proof-system soundness does not establish that those inputs describe a real observation of the quoted platform. The `tpm-quote` covers `geolocation-proof-hash`, binding the proof bytes to the platform Evidence, but does not authenticate the location inputs. When the location source forms or verifies the commitment, as described below, a valid proof must concern that source-authenticated observation. When the platform forms the commitment itself, the proof shows only that a value committed by the platform is in the zone. Platform integrity, source authentication and device association remain separate appraisal requirements.
+
+### Binding a Proof to the Observation and the Zone
+
+To attribute a zone proof to an MNO observation, the Verifier MUST validate an MNO statement (see (#mno-appraisal)) whose `location-commitment` is a binding and hiding commitment to the MNO's own observation. The MNO MUST form the commitment, or verify its opening against the observation it made, before signing. The statement binds the observation time, the observed device and the challenge, and the Verifier checks them as for any other MNO statement. The `tpm-quote` covers the proof bytes (`geolocation-proof-hash`), the proof URI and format (`geolocation-payload`), and the MNO statement (`mno-location-hash`).
+
+The Verifier MUST verify the proof against a circuit and verification parameters that its Appraisal Policy for Evidence approves, and MUST supply or check the following public inputs:
+
+1. the commitment to the observation, which for an MNO-backed proof is `location-commitment` from the validated MNO statement;
+2. the zone definition in its policy: either the SHA-256 digest of its exact octets, or the zone geometry itself, encoded from those octets as the circuit specification defines; and
+3. the `nonce` of the exchange, or a value derived from it as the circuit specification defines.
+
+The Verifier MUST reject the proof if any of these differs from the value it expects. The circuit MUST establish membership for the observation that opens the commitment and for the zone specified by the expected public input.
+
+When the zone geometry is supplied as a public input, the Verifier MUST derive the expected geometry and compute or verify the boundary digest from the same exact zone-definition octets in its Appraisal Policy for Evidence. The Verifier MUST verify the proof against that expected geometry. The derivation MUST preserve the zone semantics under the approved circuit specification. Supplying geometry avoids computing the digest inside the circuit, but a geometry-bound proof does not establish which zone-file octets the prover used: different octets can encode the same geometry. Any `boundary-digest` reported in the Attestation Result MUST identify the policy definition used in appraisal.
+
+When the zone-definition digest is supplied as a public input, the proof relation MUST bind that digest to the geometry whose membership predicate the circuit evaluates. Checking the expected digest as a public input without establishing that relation is insufficient. A proof bound to a different digest MUST be rejected, even if the corresponding zone files encode the same geometry.
+
+The circuit specification MUST define the commitment scheme, the form in which the zone definition is supplied, the coordinate encoding, the treatment of points on the boundary, and what membership means for an observation with uncertainty, for example whether the whole uncertainty region or only its center lies within the zone. The MNO forms `location-commitment` with that commitment scheme and coordinate encoding.
+
+A deployment MUST state which party holds the opening of the commitment and generates the proof: for example, the MNO itself, or the Attester after it receives the opening from the MNO over an authenticated and confidential channel. The Verifier does not need the opening.
+
+MNO-backed zone proofs are OPTIONAL. A Verifier that needs only the MNO's online answer for a circle can query the MNO directly (see (#mno-appraisal)). An MNO that signs a membership result for a zone supports later readers that trust the MNO's geometry without a proof; this document does not define such a statement. A proof adds value when the Verifier needs to check the zone predicate itself, over a source-authenticated observation, without receiving coordinates.
 
 # IANA Considerations
 
 This document has no IANA actions.
 
-The X.509 extension OID `1.3.6.1.4.1.65284.1.1` referenced in (#attestation-result) and (#wimse-integration) is allocated under Private Enterprise Number 65284 by its holder and requires no IANA action. If the working group adopts this document, an OID under an IETF-controlled arc is expected to be requested instead.
+The X.509 extension OID `1.3.6.1.4.1.65284.1.1` referenced in (#attestation-result) and (#wimse-integration) is allocated under Private Enterprise Number 65284 by its holder and requires no IANA action. As the working group has adopted this document, a later revision is expected to request an OID under an IETF-controlled arc instead.
 
 {backmatter}
+
+<reference anchor="CAMARA-LV" target="https://github.com/camaraproject/DeviceLocation/releases/tag/r4.3">
+  <front>
+    <title>Device Location Verification API, version 3.1.0</title>
+    <author>
+      <organization>CAMARA Project</organization>
+    </author>
+    <date year="2026" month="November"/>
+  </front>
+</reference>
 
 # Contributors
 
@@ -885,6 +964,7 @@ Relying parties and credential issuers can use V-PEA Attestation Results as inpu
       "zkp-proof-uri": "https://verifier.example/proof/c8bc2ed6...",
       "zkp-format": "plonky2"
     },
+    "mno-location-hash": "4b1d9e07c2a85f3e6d0b7a19c4e2f853...",
     "nonce": "ZmUyZjdmMzlmZGVlZWQxOTM1YjY0Mjk0...",
     "timestamp": 1740693456,
     "tpm-quote": "ARoAAQALAAUACwEA...",
@@ -892,21 +972,62 @@ Relying parties and credential issuers can use V-PEA Attestation Results as inpu
   },
   "mno-location": {
     "mno-key-cert": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8A...",
+    "mno-statement": {
+      "profile": "v-pea-mno-1",
+      "subject-ref": "q3V8x0Lr2mFz7Tc1...",
+      "observed-at": 1740693420,
+      "challenge": "ZmUyZjdmMzlmZGVlZWQxOTM1YjY0Mjk0...",
+      "location-commitment": "9d2f61c0ab47e8d3..."
+    },
     "mno-sig": "MEYCIQDx9z2k..."
   }
 }
 ```
 
+In this example, the MNO statement carries the `nonce` as its `challenge` and a commitment to an observation made 36 seconds before the bundle was built. The public inputs of the proof are that commitment, the zone definition (or its digest), and the `nonce`.
+
+## End-to-End Example with Geographic Results {#end-to-end-example}
+
+This example follows one attestation from the location source to the Relying Party, using the values of the example instance above. This document defines the Evidence and its appraisal; [@I-D.ietf-rats-geographic-results] defines the Claims that carry the Verifier's conclusion.
+
+Before the exchange, the operator that assigns the zone identifier `fra-dc-1` writes its zone definition, for example as a GeoJSON Polygon [@RFC7946], and gives the same file to the Verifier and to the Attester. `D` denotes the SHA-256 digest of that file. The Relying Party's Appraisal Policy for Attestation Results accepts `fra-dc-1` with digest `D`, and a trusted enrollment record ties the MNO's reference for the located device to the Attestation Key for a period that includes the observation time (see (#mno-appraisal)).
+
+1. The Relying Party issues the `nonce` for the attestation interval. The Verifier passes it to the Attester, which passes it to the MNO when it requests a statement. Defined in this document ((#freshness)).
+2. The MNO observes the device at 1740693420, commits to the location, and signs an `mno-statement` carrying that `observed-at`, its `subject-ref`, the `nonce` as `challenge`, and the `location-commitment`. It sends the opening of the commitment to the Attester over a confidential channel. Defined in this document ((#mno-location) and (#zkp-security)).
+3. The Attester proves that the committed location lies inside the zone definition, builds the `lah-bundle` at 1740693456, and obtains a `tpm-quote` over it. Defined in this document ((#v-pea-evidence-structure) and (#zkp-security)).
+4. The Verifier verifies the quote, the supported MNO statement profile and signature, the trusted association of the device with the Attestation Key at `observed-at`, and the age of the observation. From the same trusted policy file it derives the expected geometry and computes or verifies `D`. It verifies the proof with the authenticated commitment, the exchange nonce, and either that expected geometry or `D` as public inputs. In digest-input mode, the proof relation also binds `D` to the geometry being evaluated. Defined in this document ((#tpm-quote-verification), (#mno-appraisal) and (#zkp-security)).
+5. The Verifier issues an Attestation Result at 1740693460 that carries `zone-membership` with `fra-dc-1` and `D`, `observed-from` and `observed-until` both set to 1740693420, and `basis` set to evidence. These Claims are defined in [@I-D.ietf-rats-geographic-results], Section 4; (#attestation-result) describes how this document's Evidence populates them.
+6. The Relying Party matches the zone identifier and digest against its policy ([@I-D.ietf-rats-geographic-results], Section 4.1), checks that the observation is recent enough, and makes its decision, for example issuing a credential. The decision is outside the scope of both documents.
+
+Only `observed-at` is an observation time: 1740693456 is when the bundle was built, and 1740693460 is when the result was issued. Had the MNO statement lacked the required authenticated observation time, it could not support this MNO-backed residency or zone-membership conclusion. Other sufficient evidence may support a separate conclusion; if any observation that conclusion rests on has no authenticated observation time, the Verifier omits both `observed-from` and `observed-until`. Omitting the bounds does not make the deficient MNO statement acceptable.
+
+In geometry-input mode, `D` identifies the Verifier's policy file. A proof for the same expected geometry can verify even if the prover obtained it from a differently serialized file; it does not establish identity of the prover's zone-file octets. In digest-input mode, a proof bound to a different digest fails the expected-input check.
+
 ## Sensor Type Input Recipes
 
 The following recipes define how `geolocation-id-hash` is constructed from different sensor types. The Verifier sees only the opaque hash — never the raw identifiers.
 
-| Sensor Type | geolocation-id-hash Input |
-|:------------|:--------------------------|
-| Mobile (CAMARA) | `SHA-256(tpm-ak-bytes \|\| IMEI-bytes \|\| IMSI-bytes)` |
-| GNSS receiver | `SHA-256(tpm-ak-bytes \|\| sensor-serial-bytes \|\| sensor-class-id-bytes)` |
+- Mobile (CAMARA): `SHA-256(tpm-ak-bytes || IMEI-bytes || IMSI-bytes)`
+- GNSS receiver: `SHA-256(tpm-ak-bytes || sensor-serial-bytes || sensor-class-id-bytes)`
 
-`geolocation-id-hash` binds a sensor identifier reported by the platform to the TPM Attestation Key. It is not attestation of the sensor itself: it does not show that the sensor is genuine or physically attached to the platform. Where a location sensor can produce its own Evidence, Verifiers SHOULD prefer that Evidence (see (#scope)).
+`geolocation-id-hash` binds a sensor identifier reported by the platform to the TPM Attestation Key. It is not attestation of the sensor itself: it does not show that the sensor is genuine or physically attached to the platform. Where a location sensor can produce its own Evidence, Verifiers SHOULD prefer that Evidence (see (#scope)). For an MNO statement, the Verifier establishes the association between the device that the MNO located and the platform from a source other than the Attester, not from `geolocation-id-hash` (see (#mno-appraisal)).
+
+## Appraisal Cases {#appraisal-cases}
+
+The following negative cases exercise the checks in (#mno-appraisal) and (#zkp-security). In each case, the `tpm-quote` and every signature verify, and the expected outcome is no MNO-backed residency or zone membership for the Target Environment from the affected observation or proof. Other independently sufficient evidence is appraised separately.
+
+1. Observation age: the `tpm-quote` and the MNO statement are produced for the current exchange, and only `observed-at` changes, to just outside the maximum age that the policy allows. As a control, the same exchange with `observed-at` just within that age is accepted.
+2. Other device: the challenge, time and location are unchanged, but the MNO statement is a valid statement for a different enrolled device.
+3. Mixed commitments: the MNO made two observations of the same enrolled device, in the same zone and exchange, and committed to each. The bundle carries the statement for one and an otherwise valid proof for the other.
+4. Other geometry: in geometry-input mode, the policy and `zone-id` are unchanged, but the proof has a geometry public input different from the expected geometry derived from the trusted policy definition. The expected-input check fails.
+5. Other digest: in digest-input mode, the policy and `zone-id` are unchanged, but the proof is bound to a digest different from that of the exact policy definition. The expected-input check fails even if the two files encode the same geometry. The approved proof relation also binds the accepted digest to the evaluated geometry.
+6. Unsupported profile: a correctly signed MNO statement identifies a profile the Verifier does not support. Its observation is not credited to the Target Environment.
+7. Missing observation time: the signed MNO statement lacks the required authenticated `observed-at`. Omitting observation bounds in the result does not permit the Verifier to credit this statement as MNO-backed residency.
+8. Insufficient device association: a signed statement identifies a subscription, but trusted evidence does not establish which equipment held it and its association with the quoted platform at the observation time. A current challenge and an Attester-supplied identifier do not repair this gap. The same outcome applies when the trusted association record covers a different period. As a control, a sufficient trusted association valid at `observed-at` passes this check.
+
+A positive geometry-mode control uses two zone files with different octets but the same geometry under the approved circuit specification. A proof with the expected geometry may verify regardless of which representation the prover used, provided the other checks pass. The `boundary-digest` in the Attestation Result still identifies the trusted policy file used by the Verifier, not the prover's representation. This control does not establish that any arbitrary numeric encoding preserves the zone semantics.
+
+Cases 4 and 5 complement the check in [@I-D.ietf-rats-geographic-results], Section 4.1, under which a Relying Party matches both the `zone-id` and the `boundary-digest`: here the Verifier rejects an unexpected proof input before it issues an Attestation Result. These cases describe expected appraisal outcomes; they are not a claim of executed proof-system or implementation tests.
 
 # Implementation Status {#implementation-status}
 
@@ -939,7 +1060,7 @@ and rejecting a decision that lacks required assurance. The artifact
 provisioning example below is a deployment pattern; this description
 does not report implemented model, skills or configuration loaders.
 
-The implementation uses the field name `tpm-quote-seal` from earlier revisions of this document; this revision renames the field to `tpm-quote`.
+The implementation uses the field name `tpm-quote-seal` from revisions before -01, which renamed it to `tpm-quote`. It also predates the MNO statement (`mno-statement`, `mno-location-hash`) and the qualifying data defined in this revision.
 
 # WIMSE Integration {#wimse-integration}
 
@@ -1354,6 +1475,25 @@ independent implementations to demonstrate the resulting assurance.
 
 draft-ietf-rats-verifiable-proof-of-environment-00 was draft-lkspa-rats-verifiable-geo-fence-04, renamed when the RATS working group adopted it, with no content changes.
 
+## Changes from draft-ietf-rats-verifiable-proof-of-environment-01
+
+- Defined the statement that the MNO signs (`mno-statement`): a profile identifier, a scoped reference to the located device (its subscription and, where known, its equipment), the observation time, the exchange nonce as a challenge, and the location or a commitment to it. The MNO no longer signs `geolocation-payload` ((#mno-location)).
+- Added `mno-location-hash`, and added it and `geolocation-payload` to the `tpm-quote` qualifying data, so that the quote covers the signed MNO statement and the proof URI and format ((#v-pea-evidence-structure) and (#tpm-quote-verification)).
+- Added (#mno-appraisal): the checks a Verifier makes before it attributes an MNO observation to the Target Environment, including the observation time and an association between the located device and the platform that does not rest on the Attester. A Verifier can also query the MNO directly. MNO corroboration counts toward a location trust level only when it passes these checks. Noted that other signed location sources, such as GNSS receivers that sign their fixes, need the same properties.
+- Distinguished a fresh exchange, an observation within policy, and a new observation ((#freshness)).
+- Described how a Verifier conveys observation times, and how it sets the observation window and zone membership Claims of [@I-D.ietf-rats-geographic-results] ((#attestation-result)).
+- Required the Verifier to check three public inputs of a zero-knowledge proof: the commitment to the observation (for an MNO-backed proof, the MNO's commitment), the zone definition (as its digest or its geometry), and the nonce. Required deployments to state who holds the commitment opening and the circuit specification to define the commitment scheme, and corrected the statement that a proof shows location at proof-generation time ((#zkp-security)).
+- Corrected the `geolocation-proof-hash` description, and aligned the `mno-key-cert` validation requirement with Security Considerations.
+- Added negative appraisal cases and a positive equivalent-geometry control (V-PEA Examples and Sensor Recipes appendix).
+- Added an end-to-end example that follows one attestation through this document and [@I-D.ietf-rats-geographic-results], showing which document defines each step ((#end-to-end-example)).
+- Distinguished geometry-input assurance from identity of the prover's zone-file octets; required the Verifier to derive the expected geometry and boundary digest from the same trusted policy definition, and the digest-input proof relation to bind that digest to the evaluated geometry ((#zkp-security)).
+- Made unsupported profiles, missing authenticated observation times and insufficient device-to-platform association at observation time explicit rejection conditions for MNO-backed residency, including the limit of subscription-only references ((#mno-appraisal)).
+- Clarified that omitting unknown observation bounds cannot make a deficient MNO statement acceptable, and aligned the worked example and appraisal cases ((#attestation-result) and (#appraisal-cases)).
+- Clarified that proof-system soundness and TPM binding do not by themselves establish the authenticity of location inputs ((#zkp-security)).
+- Updated the Geographic Attestation Results reference to the working group draft, and added a reference to CAMARA Location Verification.
+- Updated the IANA note, now that the working group has adopted this document.
+- Listed the sensor input recipes instead of tabulating them, so that the concatenation operator `||` renders correctly.
+
 ## Changes from draft-ietf-rats-verifiable-proof-of-environment-00
 
 - Replaced "sealed" wording: the TPM quote is a signature by the Attestation Key, and nothing is sealed in the TPM 2.0 sense.
@@ -1382,4 +1522,5 @@ draft-ietf-rats-verifiable-proof-of-environment-00 was draft-lkspa-rats-verifiab
 {numbered="false"}
 # Acknowledgments
 
-The authors thank Mark Novak for his review of this document and for the discussions on roots of trust and on the separation of concerns for location claims that shaped this revision.
+The authors thank Mark Novak for his review of this document and for the discussions on roots of trust and on the separation of concerns for location claims that shaped revision -01. The authors thank Mikhail Sergeev for his review of the observation-time and device binding of location evidence, and of the scope of the MNO signature in the ZKP mode.
+
